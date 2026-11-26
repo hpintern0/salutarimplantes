@@ -953,6 +953,8 @@ ol,ul{padding:0;list-style:none}
 /* ===== Configuração: troque aqui ===== */
 const WHATSAPP_NUMBER = '553821000925';   // DDI + DDD + número, só dígitos. Número do botão de WhatsApp do site anterior.
 const PIXEL_ID = '504925401165080';       // Meta Pixel do site anterior. Deixe '' para desligar.
+const GOOGLE_ADS_ID = 'AW-455931682';     // Tag do Google da conta Google Ads da Salutar. Deixe '' para desligar.
+const GOOGLE_ADS_CONVERSION = 'AW-455931682/ROuNCIfhlcAdEKLus9kB'; // Conversão "Clique no WhatsApp (site)": clique no WhatsApp e envio do formulário.
 const FORM_ENDPOINT = '';                 // '' = abre o WhatsApp com as respostas · 'netlify' = Netlify Forms · URL = webhook/CRM (POST em JSON)
 const CRO = 'CRO-MG CD 49096';            // Registro da Dra. Lígia Almeida (responsável técnica).
 
@@ -1027,6 +1029,22 @@ const CTA = {
   }
   function track(ev, params) { if (window.fbq) window.fbq('track', ev, params || {}); }
 
+  /* ---- Tag do Google (Google Ads) ---- */
+  if (GOOGLE_ADS_ID) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', GOOGLE_ADS_ID);
+    const gs = document.createElement('script');
+    gs.async = true;
+    gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + GOOGLE_ADS_ID;
+    document.head.appendChild(gs);
+  }
+  /* beacon: o link do WhatsApp sai da página, e o envio precisa sobreviver à troca */
+  function adsConversion() {
+    if (window.gtag && GOOGLE_ADS_CONVERSION) window.gtag('event', 'conversion', { send_to: GOOGLE_ADS_CONVERSION, transport_type: 'beacon' });
+  }
+
   /* ---- Links de WhatsApp ---- */
   $$('a[data-wa]').forEach((a) => { if (MSG[a.dataset.wa]) a.href = waUrl(MSG[a.dataset.wa]); });
   document.addEventListener('click', (e) => {
@@ -1035,6 +1053,7 @@ const CTA = {
     let text = '';
     try { text = decodeURIComponent(a.href); } catch (err) {}
     track('Contact', { content_name: tagOf(text) || 'LP' });
+    adsConversion();
   });
 
   /* ---- CRO e ano ---- */
@@ -1258,6 +1277,7 @@ const CTA = {
     const a = answers();
     const link = waUrl(summary(a));
     track('Lead', { content_name: 'LP-FORM' });
+    adsConversion();
 
     if (!FORM_ENDPOINT) {
       window.open(link, '_blank', 'noopener');
